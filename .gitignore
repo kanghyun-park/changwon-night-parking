@@ -1,0 +1,7 @@
+# 원본 데이터와 결과 파일은 올리지 않는다
+data_raw/
+data_clean/
+output/
+.env
+__pycache__/
+.pytest_cache/

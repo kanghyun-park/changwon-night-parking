@@ -2,7 +2,7 @@
 
 **창원시 건물 12만여 동의 공공데이터로, 밤에 주차할 곳이 부족한 동네와 밤에 비어 있을 가능성이 큰 주차장을 찾아 연결한 분석입니다.**
 
-제6회 빅데이터로 우리동네 문제해결 아이디어 공모대회(USG공유대학 2.0) **대상** 수상작입니다. 3인 팀으로 참가했습니다. (2026. 8.)
+제6회 빅데이터로 우리동네 문제해결 아이디어 공모대회(USG공유대학 2.0) **대상** 수상작입니다. 3인 팀으로 참가했고, **기획부터 데이터 분석, 모델 설계와 구현까지 맡았습니다.** (2026. 8.)
 
 ![우선 분석한 32개 동의 야간 주차 부족](docs/map_shortage.png)
 
@@ -81,9 +81,54 @@ flowchart TD
 
 건축물대장(표제부, 총괄표제부), 전국 주차장정보 표준데이터, 창원시 공유주차장 현황, 자동차 등록 현황(2025년 7월)을 사용했습니다. 주소를 좌표로 바꿀 때는 카카오 로컬 API를 썼습니다.
 
-사용 도구: Python, 카카오 로컬 API, HTML 지도
+## 실행 방법
+
+분석 코드는 Python 기본 기능만 사용합니다. 검사에만 pytest가 필요합니다.
+
+```bash
+git clone https://github.com/kanghyun-park/changwon-night-parking.git
+cd changwon-night-parking
+pip install pytest
+python -m pytest -q tests      # 원본 데이터 없이 실행 가능
+```
+
+원본 데이터는 저장소에 없습니다. 아래 파일을 내려받아 `data_raw/`에 둡니다. 다른 위치를 쓰려면 환경 변수 `PARKING_BASE`로 지정합니다.
+
+| 파일 이름 | 받는 곳 |
+|---|---|
+| `건축물대장_표제부_202606.zip`, `건축물대장_총괄표제부_202606.zip` | 국토교통부 건축HUB |
+| `경상남도_창원시_주차장정보_20260421.csv` | 공공데이터포털 |
+| `창원시 읍면동 자동차 등록현황_20250804.xlsx`, `창원시_공유주차장_20250418.csv` | 창원시 데이터포털 |
+
+```bash
+mkdir data_clean output
+cd src
+python filter_changwon.py         # 전국 자료에서 창원시만 추출
+python filter_changwon_total.py
+python build_master.py            # 두 대장을 합쳐 건물 목록 만들기
+python calc_car_rate.py           # 가구당 차량 수
+python gap_by_dong.py             # 동별 부족 계산
+python geocode_kakao.py           # 주소를 좌표로 변환 (환경 변수 KAKAO_KEY 필요)
+python geocode_retry.py
+python build_xy_from_cache.py
+python grid50.py                  # 50 m 격자 분석, 개방 후보
+python validate_with_shared.py    # 실제 공유주차장과 비교
+python make_map.py                # 지도 만들기
+```
+
+코드를 정리한 뒤 원본 데이터로 다시 실행해 공모전 때의 결과 파일과 같은지 확인했습니다. 좌표 변환은 저장해 둔 좌표를 사용했습니다.
+
+## 폴더 구조
+
+```text
+changwon-night-parking/
+├── src/                 # 분석 코드. usecls.py 에 용도별 개방 기준
+├── tests/               # 개방 기준과 중복 제거 검사
+├── docs/                # 그림
+└── target_dongs.txt     # 우선 분석한 32개 동
+```
 
 ## 공개 범위와 AI 활용
 
-- 공모전 규정에 따라 수상작의 지적재산권은 주관 기관에 있습니다. 이 저장소에는 소개 글과 새로 그린 그림만 두고, 발표자료와 분석 코드, 건물별 목록은 넣지 않았습니다.
+- 공모전 규정에 따라 수상작의 지적재산권은 주관 기관(경상국립대학교 RISE 사업단 지역교육혁신센터)에 있습니다. 이 저장소는 포트폴리오 목적으로 공개하며, 발표자료와 건물별 목록은 넣지 않았습니다.
 - 분석 코드 작성과 문서 정리에 Claude Code를 활용했습니다.
